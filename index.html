@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>한눈</title>
 <meta name="claude:search" content="한눈: 우리 집의 돈, 한눈에. 부부·가족이 함께 쓰는 가계부. 카드 결제 알림이 자동으로 쌓이고, 영수증·주문 화면 사진을 여러 장 찍으면 읽어서 입력하고, 쿠팡·마트 결제는 물건별 분류로 나눠요. 생활비·용돈 장부, 가족 연동 범위 설정, 예산과 하루 쓸 수 있는 돈, 지난달 비교, 분류별 분석, 빠진 내역 찾기. 흰 바탕과 미스티 블루의 차분한 금융 앱 화면.">
+<!-- 보안: 이 앱이 데이터를 보낼 수 있는 곳은 구글 Apps Script뿐. 다른 사이트로는 브라우저가 막아요 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
@@ -962,7 +964,7 @@ function openCheck(){
     const year=+month.slice(0,4);let rows=[],texts=[];q('#ckRes').innerHTML='';
     try{for(const[i,f]of files.entries()){q('#ckMsg').textContent=`읽는 중… ${i+1}/${files.length}`;
         if(/^image\//.test(f.type)){for(const b64 of await imageChunks(f)){const j=await api('ocr',{image:b64,mime:'image/jpeg'});texts.push(j.text)}}
-        else{if(!window.XLSX)await loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+        else{if(!window.XLSX)await loadJs('vendor/xlsx.full.min.js');
           let wb;try{wb=XLSX.read(await f.arrayBuffer(),{cellDates:true})}catch(err){throw new Error(/password|encrypt/i.test(err.message)?'비밀번호가 걸린 파일이에요. 비밀번호 없이 다시 저장하거나 캡처로 해 주세요':'파일을 읽지 못했어요')}
           let got=null;for(const n of wb.SheetNames){const r=Check.fromTable(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}),year);if(r.rows.length){got=r;break}got=got||r}
           if(!got.rows.length)throw new Error(f.name+' · '+(got.error||'내역을 찾지 못했어요'));rows.push(...got.rows)}}

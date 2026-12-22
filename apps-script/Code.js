@@ -44,11 +44,23 @@ function setup() {
   fill_(sheet_(CATS, ['유형', '이름']), rows);
   var p = PropertiesService.getScriptProperties();
   var key = p.getProperty('TOKEN');
-  if (!key) { key = Utilities.getUuid().replace(/-/g, '').slice(0, 16); p.setProperty('TOKEN', key); }
+  if (!key) { key = newKey_(); p.setProperty('TOKEN', key); }
   var first = ss.getSheetByName('Sheet1') || ss.getSheetByName('시트1');
   if (first && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
   DriveApp.getRootFolder();   // 캡처 글자 읽기에 쓰는 드라이브 권한을 미리 받아둠
   Logger.log('열쇠: ' + key);
+  return key;
+}
+
+function newKey_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 32); }   // 128비트
+
+/* 열쇠가 새어 나갔다 싶으면(폰 분실 등) 함수 목록에서 resetKey 를 골라 ▶실행.
+ * 예전 주인 열쇠는 바로 못 쓰게 되고, 새 열쇠가 실행 로그에 나와요 → 내 폰 앱에서 연결 끊기 후 새 열쇠로 다시 연결.
+ * 가족 연결은 각자 열쇠라서 그대로예요 (가족 쪽이 걱정되면 앱의 가족 연동에서 그 사람만 연결 끊기). */
+function resetKey() {
+  var key = newKey_();
+  PropertiesService.getScriptProperties().setProperty('TOKEN', key);
+  Logger.log('새 열쇠: ' + key);
   return key;
 }
 
@@ -100,7 +112,7 @@ function family_(r) {
   rows.forEach(function (w, i) { if (String(w[1]) === String(r.key || '')) idx = i; });
   if (r.op === 'add') {
     if (!r.name) return { ok: false, error: '이름을 적어 주세요' };
-    var k = 'f' + Utilities.getUuid().replace(/-/g, '').slice(0, 15);
+    var k = 'f' + newKey_();
     rows.push([String(r.name), k, books_((r.books || []).join(',')).join(','), r.edit ? '편집' : '보기', new Date()]);
     replace_(FAMILY, FAMILY_HEAD, rows);
     var res = list(); res.key = k; return res;
@@ -313,7 +325,7 @@ function cardInfo_(card) {
 
 /* ───────── 캡처 사진 → 글자 (구글 드라이브 글자 인식) ─────────
  * Apps Script 왼쪽 '서비스 +' 에서 Drive API 를 추가해야 해요.
- * 사진을 잠깐 구글 문서로 바꿔 글자를 읽고, 바로 휴지통에 버려요.
+ * 사진을 잠깐 구글 문서로 바꿔 글자를 읽고, 바로 지워요 (사진은 시트나 드라이브에 남지 않아요).
  */
 function ocr_(r) {
   if (!r.image) return { ok: false, error: '사진이 없어요' };
@@ -328,7 +340,8 @@ function ocr_(r) {
   try {
     return { ok: true, text: DocumentApp.openById(id).getBody().getText() };
   } finally {
-    DriveApp.getFileById(id).setTrashed(true);
+    try { Drive.Files.remove(id); }   // 읽고 나면 휴지통도 거치지 않고 바로 지워요
+    catch (e) { DriveApp.getFileById(id).setTrashed(true); }
   }
 }
 
